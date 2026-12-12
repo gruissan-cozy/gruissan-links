@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Stats — bento Gruissan Cozy</title>
+    <style>
+      :root {
+        --ink: #0f172a;
+        --muted: #64748b;
+        --line: #e2e8f0;
+        --sea: #0e7490;
+        --coral: #f4541f;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 32px 24px 64px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif;
+        background: #f8fafc;
+        color: var(--ink);
+      }
+      .wrap { max-width: 940px; margin: 0 auto; }
+      header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+      h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
+      .sub { color: var(--muted); font-size: 13px; }
+      .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 20px 0 24px; }
+      input, select, button {
+        font: inherit;
+        font-size: 13px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--ink);
+      }
+      input[type='password'], input[type='text'] { min-width: 260px; }
+      button { cursor: pointer; font-weight: 600; }
+      button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+      .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+      .kpi { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+      .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+      .kpi .value { font-size: 30px; font-weight: 700; margin-top: 6px; letter-spacing: -0.03em; }
+      .kpi .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+      section { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-top: 16px; }
+      h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 14px; }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 0; border-bottom: 1px solid var(--line); }
+      td { padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+      td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+      .chart { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 90px; }
+      .day { flex: 1; height: 100%; max-width: 46px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-width: 4px; }
+      .day .pv { background: #bae6fd; border-radius: 3px 3px 0 0; }
+      .day .ck { background: var(--coral); border-radius: 0 0 3px 3px; }
+      .legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+      .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
+      .err { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px 14px; border-radius: 12px; font-size: 13px; }
+      .empty { color: var(--muted); font-size: 13px; }
+      a { color: var(--sea); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Stats du bento</h1>
+        <span class="sub">site_id <code>bento_gruissan_cozy</code></span>
+      </header>
+      <p class="sub">
+        Page publique :
+        <a href="https://gruissan-cozy.github.io/gruissan-links/" target="_blank" rel="noopener"
+          >gruissan-cozy.github.io/gruissan-links/</a
+        >
+        · <a href="../" rel="noopener">ouvrir le bento</a>
+      </p>
+
+      <div class="bar">
+        <input id="token" type="password" placeholder="Token admin (OPENBENTO_ANALYTICS_ADMIN_TOKEN)" />
+        <select id="days">
+          <option value="7">7 jours</option>
+          <option value="30" selected>30 jours</option>
+          <option value="90">90 jours</option>
+        </select>
+        <button class="primary" id="go">Actualiser</button>
+      </div>
+      <div id="msg"></div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <section>
+        <h2>Par jour</h2>
+        <div class="chart" id="chart"></div>
+        <div class="legend">
+          <span><i class="dot" style="background: #bae6fd"></i>vues</span>
+          <span><i class="dot" style="background: #f4541f"></i>clics</span>
+        </div>
+      </section>
+
+      <section>
+        <h2>Clics par destination</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Destination</th>
+              <th class="num">Clics</th>
+            </tr>
+          </thead>
+          <tbody id="dests"></tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Provenance des visites</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Référent</th>
+              <th class="num">Vues</th>
+            </tr>
+          </thead>
+          <tbody id="refs"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <script>
+      const SITE = 'bento_gruissan_cozy';
+      const URL_BASE = 'https://ykvieyeftewvxjralcym.supabase.co/functions/v1/openbento-analytics-admin';
+
+      // Libellés lisibles pour les destinations connues du bento
+      const LABELS = {
+        'reserver': 'Réserver mes dates',
+        '#tarifs': 'Tarifs & saisons',
+        '#alentours': 'Gruissan & alentours',
+        'mailto:': 'Nous écrire (e-mail)',
+        'gruissan-location.pages.dev/gruissan-location/en/': 'English',
+        'gruissan-location.pages.dev/gruissan-location/de/': 'Deutsch',
+        'gruissan-location.pages.dev/gruissan-location/': 'Le site complet',
+      };
+
+      const label = (url) => {
+        if (!url) return '(inconnu)';
+        for (const [needle, name] of Object.entries(LABELS)) if (url.includes(needle)) return name;
+        try {
+          return new URL(url).hostname.replace('www.', '');
+        } catch {
+          return url.slice(0, 60);
+        }
+      };
+
+      const tokenEl = document.getElementById('token');
+      const daysEl = document.getElementById('days');
+      const msg = document.getElementById('msg');
+      tokenEl.value = localStorage.getItem('ob_stats_token') || '';
+
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+      async function load() {
+        const token = tokenEl.value.trim();
+        if (!token) return (msg.innerHTML = '<div class="err">Colle ton token admin (il est mémorisé dans ce navigateur).</div>');
+        localStorage.setItem('ob_stats_token', token);
+        msg.innerHTML = '';
+        try {
+          const res = await fetch(`${URL_BASE}?siteId=${SITE}&days=${daysEl.value}`, {
+            headers: { 'x-openbento-admin-token': token },
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || 'HTTP ' + res.status);
+          render(d);
+        } catch (e) {
+          msg.innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+          ['kpis', 'chart', 'dests', 'refs'].forEach((id) => (document.getElementById(id).innerHTML = ''));
+        }
+      }
+
+      function render(d) {
+        const t = d.totals || {};
+        const vues = t.pageViews || 0;
+        const clics = t.clicks || 0;
+        const taux = vues ? Math.round((clics / vues) * 1000) / 10 : 0;
+        document.getElementById('kpis').innerHTML = [
+          ['Visites', vues, d.rangeDays + ' derniers jours'],
+          ['Clics', clics, 'toutes destinations'],
+          ['Taux de clic', taux + ' %', 'clics / visites'],
+        ]
+          .map(([k, v, h]) => `<div class="kpi"><div class="label">${k}</div><div class="value">${v}</div><div class="hint">${h}</div></div>`)
+          .join('');
+
+        const series = d.series || [];
+        const max = Math.max(1, ...series.map((s) => (s.pageViews || 0) + (s.clicks || 0)));
+        document.getElementById('chart').innerHTML = series.length
+          ? series
+              .map((s) => {
+                const pv = ((s.pageViews || 0) / max) * 100;
+                const ck = ((s.clicks || 0) / max) * 100;
+                return `<div class="day" title="${s.day} — ${s.pageViews} vues, ${s.clicks} clics"><div class="pv" style="height:${pv}%"></div><div class="ck" style="height:${ck}%"></div></div>`;
+              })
+              .join('')
+          : '<div class="empty">Aucune donnée sur la période.</div>';
+
+        const dests = d.topDestinations || [];
+        document.getElementById('dests').innerHTML = dests.length
+          ? dests.map((x) => `<tr><td>${esc(label(x.key))}<div class="sub">${esc(x.key || '')}</div></td><td class="num">${x.clicks}</td></tr>`).join('')
+          : '<tr><td colspan="2" class="empty">Aucun clic enregistré pour l\'instant.</td></tr>';
+
+        const refs = d.topReferrers || [];
+        document.getElementById('refs').innerHTML = refs.length
+          ? refs.map((x) => `<tr><td>${esc(x.host || 'direct')}</td><td class="num">${x.pageViews}</td></tr>`).join('')
+          : '<tr><td colspan="2" class="empty">Aucune visite enregistrée pour l\'instant.</td></tr>';
+      }
+
+      document.getElementById('go').addEventListener('click', load);
+      daysEl.addEventListener('change', load);
+      if (tokenEl.value) load();
+    </script>
+  </body>
+</html>
